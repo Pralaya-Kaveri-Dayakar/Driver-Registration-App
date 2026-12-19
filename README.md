@@ -1,4 +1,6 @@
-# DriveVerify — Driver Registration and Verification Web Application
+# Driver-Registration-App
+
+**DriveVerify — Driver Registration and Verification Web Application**
 
 A complete, production-oriented full-stack **Driver Registration, Document Verification, and Admin Approval Platform** built with **FastAPI**, **MongoDB (PyMongo)**, **Firebase Phone Auth + OTP/JWT**, and **React.js + Vite + Tailwind CSS**.
 
