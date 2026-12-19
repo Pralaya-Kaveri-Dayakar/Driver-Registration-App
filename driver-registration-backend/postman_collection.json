@@ -1,0 +1,583 @@
+{
+  "info": {
+    "name": "Driver Registration & Verification API",
+    "description": "Complete Postman collection covering Health, Auth/OTP, Driver Profile & Status, KYC, Driving Licence, Vehicle, Bank, Work Preferences, Secure Documents, and Admin Management.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "driver_token", "value": "" },
+    { "key": "driver_refresh_token", "value": "" },
+    { "key": "admin_token", "value": "" },
+    { "key": "driver_id", "value": "" },
+    { "key": "otp_code", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0. Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Auth (OTP & JWT)",
+      "item": [
+        {
+          "name": "Get OTP Config",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/otp-config"
+          }
+        },
+        {
+          "name": "Firebase Verify ID Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res?.data?.access_token) { pm.collectionVariables.set('driver_token', res.data.access_token); }",
+                  "if (res?.data?.refresh_token) { pm.collectionVariables.set('driver_refresh_token', res.data.refresh_token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/auth/firebase-verify",
+            "body": { "mode": "raw", "raw": "{\n  \"id_token\": \"PASTE_FIREBASE_ID_TOKEN_HERE\"\n}" }
+          }
+        },
+        {
+          "name": "Send OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res?.data?.dev_otp) { pm.collectionVariables.set('otp_code', res.data.dev_otp); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/auth/send-otp",
+            "body": { "mode": "raw", "raw": "{\n  \"mobile_number\": \"9876543210\"\n}" }
+          }
+        },
+        {
+          "name": "Verify OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res?.data?.access_token) { pm.collectionVariables.set('driver_token', res.data.access_token); }",
+                  "if (res?.data?.refresh_token) { pm.collectionVariables.set('driver_refresh_token', res.data.refresh_token); }",
+                  "if (res?.data?.user?.driver_id) { pm.collectionVariables.set('driver_id', res.data.user.driver_id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/auth/verify-otp",
+            "body": { "mode": "raw", "raw": "{\n  \"mobile_number\": \"9876543210\",\n  \"otp\": \"{{otp_code}}\"\n}" }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res?.data?.access_token) { pm.collectionVariables.set('driver_token', res.data.access_token); }",
+                  "if (res?.data?.refresh_token) { pm.collectionVariables.set('driver_refresh_token', res.data.refresh_token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/auth/refresh-token",
+            "body": { "mode": "raw", "raw": "{\n  \"refresh_token\": \"{{driver_refresh_token}}\"\n}" }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{driver_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/auth/logout",
+            "body": { "mode": "raw", "raw": "{\n  \"refresh_token\": \"{{driver_refresh_token}}\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Driver Personal Info & Status",
+      "item": [
+        {
+          "name": "Register Driver Personal Info",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res?.data?.driver_id) { pm.collectionVariables.set('driver_id', res.data.driver_id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/drivers/register",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "full_name", "value": "Ravi Kumar", "type": "text" },
+                { "key": "email", "value": "ravi@example.com", "type": "text" },
+                { "key": "date_of_birth", "value": "1994-05-15", "type": "text" },
+                { "key": "gender", "value": "male", "type": "text" },
+                { "key": "residential_address", "value": "12 MG Road, Indiranagar", "type": "text" },
+                { "key": "city", "value": "Bengaluru", "type": "text" },
+                { "key": "state", "value": "Karnataka", "type": "text" },
+                { "key": "pin_code", "value": "560038", "type": "text" },
+                { "key": "profile_photo", "type": "file", "src": [] }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Driver Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/drivers/profile"
+          }
+        },
+        {
+          "name": "Update Driver Profile",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/drivers/profile",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "city", "value": "Bengaluru", "type": "text" },
+                { "key": "pin_code", "value": "560038", "type": "text" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Registration Status",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/drivers/registration-status"
+          }
+        },
+        {
+          "name": "Get Driver By ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/drivers/{{driver_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. KYC Verification",
+      "item": [
+        {
+          "name": "Upload KYC Documents",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/kyc/upload",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "id_proof_type", "value": "aadhaar", "type": "text" },
+                { "key": "aadhaar_number", "value": "123456789012", "type": "text" },
+                { "key": "pan_number", "value": "ABCDE1234F", "type": "text" },
+                { "key": "emergency_contact_name", "value": "Suresh Kumar", "type": "text" },
+                { "key": "emergency_contact_number", "value": "9844444444", "type": "text" },
+                { "key": "aadhaar_document", "type": "file", "src": [] },
+                { "key": "pan_document", "type": "file", "src": [] },
+                { "key": "address_proof", "type": "file", "src": [] },
+                { "key": "selfie_verification", "type": "file", "src": [] }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get KYC Status",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/kyc/status"
+          }
+        },
+        {
+          "name": "Update KYC Documents",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/kyc/update",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "emergency_contact_name", "value": "Suresh Kumar", "type": "text" },
+                { "key": "selfie_verification", "type": "file", "src": [] }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Driving Licence",
+      "item": [
+        {
+          "name": "Add Driving Licence",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/license/add",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "licence_number", "value": "KA0120200012345", "type": "text" },
+                { "key": "issuing_state", "value": "Karnataka", "type": "text" },
+                { "key": "issue_date", "value": "2020-01-10", "type": "text" },
+                { "key": "expiry_date", "value": "2035-01-10", "type": "text" },
+                { "key": "licence_category", "value": "LMV", "type": "text" },
+                { "key": "front_image", "type": "file", "src": [] },
+                { "key": "back_image", "type": "file", "src": [] }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Driving Licence Details",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/license/details"
+          }
+        },
+        {
+          "name": "Update Driving Licence",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/license/update",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "expiry_date", "value": "2036-01-10", "type": "text" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Vehicle Registration",
+      "item": [
+        {
+          "name": "Add Vehicle",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/vehicles/add",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "vehicle_ownership", "value": "own", "type": "text" },
+                { "key": "vehicle_type", "value": "car", "type": "text" },
+                { "key": "registration_number", "value": "KA01AB1234", "type": "text" },
+                { "key": "vehicle_brand", "value": "Maruti Suzuki", "type": "text" },
+                { "key": "vehicle_model", "value": "Dzire", "type": "text" },
+                { "key": "manufacturing_year", "value": "2023", "type": "text" },
+                { "key": "vehicle_colour", "value": "White", "type": "text" },
+                { "key": "fuel_type", "value": "cng", "type": "text" },
+                { "key": "permit_details", "value": "All India Tourist Permit", "type": "text" },
+                { "key": "rc_document", "type": "file", "src": [] },
+                { "key": "insurance_document", "type": "file", "src": [] },
+                { "key": "vehicle_photos", "type": "file", "src": [] }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Vehicle Details",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/vehicles/details"
+          }
+        },
+        {
+          "name": "Update Vehicle",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/vehicles/update",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "vehicle_colour", "value": "Silver", "type": "text" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Bank Details",
+      "item": [
+        {
+          "name": "Add Bank Details",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/bank/add",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "account_holder_name", "value": "Ravi Kumar", "type": "text" },
+                { "key": "bank_name", "value": "HDFC Bank", "type": "text" },
+                { "key": "account_number", "value": "123456789012", "type": "text" },
+                { "key": "confirm_account_number", "value": "123456789012", "type": "text" },
+                { "key": "ifsc_code", "value": "HDFC0001234", "type": "text" },
+                { "key": "upi_id", "value": "ravi@okhdfcbank", "type": "text" },
+                { "key": "cancelled_cheque", "type": "file", "src": [] }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Bank Details",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/bank/details"
+          }
+        },
+        {
+          "name": "Update Bank Details",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/bank/update",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "upi_id", "value": "ravi.new@okhdfcbank", "type": "text" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Work Preferences",
+      "item": [
+        {
+          "name": "Add Work Preferences",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{driver_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/preferences/add",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"preferred_city\": \"Bengaluru\",\n  \"preferred_working_areas\": [\"Indiranagar\", \"Koramangala\"],\n  \"working_type\": \"full_time\",\n  \"preferred_shift\": \"flexible\",\n  \"available_days\": [\"monday\", \"tuesday\", \"wednesday\", \"thursday\", \"friday\"],\n  \"preferred_service\": \"passenger\",\n  \"maximum_working_hours\": 10,\n  \"languages_known\": [\"English\", \"Kannada\", \"Hindi\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Work Preferences",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driver_token}}" }],
+            "url": "{{base_url}}/api/preferences"
+          }
+        },
+        {
+          "name": "Update Work Preferences",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{driver_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/preferences/update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"maximum_working_hours\": 9,\n  \"preferred_shift\": \"morning\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Admin Management",
+      "item": [
+        {
+          "name": "Admin Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res?.data?.access_token) { pm.collectionVariables.set('admin_token', res.data.access_token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/admin/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@driverapp.com\",\n  \"password\": \"ChangeMeAdmin@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Admin Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/api/admin/dashboard"
+          }
+        },
+        {
+          "name": "List Drivers (Search & Filter)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/api/admin/drivers?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Get Driver Full Dossier",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/api/admin/drivers/{{driver_id}}"
+          }
+        },
+        {
+          "name": "Verify KYC",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/admin/kyc/{{driver_id}}/verify",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"verified\",\n  \"notes\": \"KYC documents verified\"\n}" }
+          }
+        },
+        {
+          "name": "Verify Driving Licence",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/admin/license/{{driver_id}}/verify",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"verified\",\n  \"notes\": \"Driving licence verified\"\n}" }
+          }
+        },
+        {
+          "name": "Verify Vehicle",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/admin/vehicle/{{driver_id}}/verify",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"verified\",\n  \"notes\": \"Vehicle RC and insurance verified\"\n}" }
+          }
+        },
+        {
+          "name": "Verify Bank Details",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/admin/bank/{{driver_id}}/verify",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"verified\",\n  \"notes\": \"Bank verified and payouts enabled\"\n}" }
+          }
+        },
+        {
+          "name": "Approve Driver Registration",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/admin/drivers/{{driver_id}}/approve",
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"All checks verified and approved\"\n}" }
+          }
+        },
+        {
+          "name": "Reject Driver Registration",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/admin/drivers/{{driver_id}}/reject",
+            "body": { "mode": "raw", "raw": "{\n  \"rejection_reason\": \"Document mismatch or verification failed.\"\n}" }
+          }
+        }
+      ]
+    }
+  ]
+}
